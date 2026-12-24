@@ -1,0 +1,9 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets: API-Keys gehören nie ins Repo
+.env
+.env.*
+!.env.example
