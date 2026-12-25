@@ -43,7 +43,7 @@ python tag2/01_streaming.py
 | `tag2/03_tool_use.py` | Tool-Loop von Hand, `is_error`, Rundenlimit | Messages API Mechanics |
 | `tag2/04_structured_output.py` | JSON nach Schema, danach mit Pydantic prüfen | Messages API Mechanics |
 | `tag2/05_prompt_caching.py` | Breakpoint falsch und richtig setzen, `usage` vergleichen | Messages API Mechanics |
-| `tag2/06_fehler_und_retries.py` | 400, 401, 404, Timeout und 529: Wo lohnt ein Retry? | Integration Resilience |
+| `tag2/06_errors_and_retries.py` | 400, 401, 404, Timeout und 529: Wo lohnt ein Retry? | Integration Resilience |
 | `tag2/07_batch.py` | Batch starten und Ergebnisse per `custom_id` zuordnen | Messages API Mechanics |
 
 ## Geplante Themen

@@ -1,53 +1,53 @@
-"""Prompt Caching: Gleicher Text, zwei Positionen für den Breakpoint.
+"""Prompt caching: Same text, two positions for the breakpoint.
 
-Der Cache vergleicht den exakten Anfang des Requests (tools, system, messages)
-bis zum Breakpoint. Bei Haiku 5.5 muss dieser Anfang mindestens 512 Tokens lang sein.
+The cache compares the exact beginning of the request (tools, system, messages)
+up to the breakpoint. With Haiku 5.5 this prefix must be at least 512 tokens long.
 
-Doku: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+Docs: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
 """
 import uuid
 
 import anthropic
 
 client = anthropic.Anthropic()
-CACHE = {"type": "ephemeral"}  # lebt 5 Minuten
+CACHE = {"type": "ephemeral"}  # lives for 5 minutes
 
-REGELN = "\n".join(
-    f"Regel {i}: Beantworte Anfragen der Kategorie {i} freundlich, kurz und auf Deutsch."
+RULES = "\n".join(
+    f"Rule {i}: Answer requests in category {i} in a friendly, concise way and in English."
     for i in range(1, 81)
 )
-FRAGEN = ["Was ist Regel 3?", "Was ist Regel 7?", "Was ist Regel 9?"]
+QUESTIONS = ["What is rule 3?", "What is rule 7?", "What is rule 9?"]
 
 
-def teste(name: str, breakpoint_nach_frage: bool):
-    # Die ID sorgt dafür, dass kein Cache aus einem früheren Lauf stört.
-    system_block = {"type": "text", "text": f"Test {uuid.uuid4()}\n{REGELN}"}
-    if not breakpoint_nach_frage:
+def run_test(name: str, breakpoint_after_question: bool):
+    # The ID makes sure no cache from an earlier run interferes.
+    system_block = {"type": "text", "text": f"Test {uuid.uuid4()}\n{RULES}"}
+    if not breakpoint_after_question:
         system_block["cache_control"] = CACHE
 
     print(f"\n--- {name} ---")
-    for frage in FRAGEN:
-        frage_block = {"type": "text", "text": frage}
-        if breakpoint_nach_frage:
-            frage_block["cache_control"] = CACHE
+    for question in QUESTIONS:
+        question_block = {"type": "text", "text": question}
+        if breakpoint_after_question:
+            question_block["cache_control"] = CACHE
 
         usage = client.messages.create(
             model="claude-haiku-5-5",
             max_tokens=100,
             thinking={"type": "disabled"},
             system=[system_block],
-            messages=[{"role": "user", "content": [frage_block]}],
+            messages=[{"role": "user", "content": [question_block]}],
         ).usage
 
-        geschrieben = usage.cache_creation_input_tokens or 0
-        gelesen = usage.cache_read_input_tokens or 0
-        # Schreiben kostet das 1,25-Fache, Lesen bei Haiku 5.5 das 0,1-Fache.
-        kosten = usage.input_tokens + 1.25 * geschrieben + 0.1 * gelesen
+        written = usage.cache_creation_input_tokens or 0
+        read = usage.cache_read_input_tokens or 0
+        # Writing costs 1.25x, reading costs 0.1x with Haiku 5.5.
+        cost = usage.input_tokens + 1.25 * written + 0.1 * read
         print(
-            f"normal={usage.input_tokens:5} geschrieben={geschrieben:5} "
-            f"gelesen={gelesen:5} | kostet wie {kosten:6.0f} normale Tokens"
+            f"normal={usage.input_tokens:5} written={written:5} "
+            f"read={read:5} | costs as much as {cost:6.0f} normal tokens"
         )
 
 
-teste("Falsch: Breakpoint nach der Frage", breakpoint_nach_frage=True)
-teste("Richtig: Breakpoint nach dem System-Prompt", breakpoint_nach_frage=False)
+run_test("Wrong: breakpoint after the question", breakpoint_after_question=True)
+run_test("Right: breakpoint after the system prompt", breakpoint_after_question=False)

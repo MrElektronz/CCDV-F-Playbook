@@ -1,6 +1,6 @@
-"""Structured Output: JSON nach Schema, und trotzdem prüfen, bevor man es benutzt.
+"""Structured output: JSON that follows a schema, and still validate it before use.
 
-Doku: https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+Docs: https://platform.claude.com/docs/en/build-with-claude/structured-outputs
 """
 from typing import Literal
 
@@ -11,41 +11,41 @@ client = anthropic.Anthropic()
 
 
 class Ticket(BaseModel):
-    kategorie: Literal["lieferung", "rechnung", "sonstiges"]
-    bestellnummer: str | None
-    # Den Wertebereich garantiert die API nicht. Pydantic prüft ihn bei uns.
-    dringlichkeit: int = Field(ge=1, le=5, description="1 = niedrig, 5 = hoch")
+    category: Literal["delivery", "billing", "other"]
+    order_number: str | None
+    # The API does not guarantee the value range. Pydantic checks it on our side.
+    urgency: int = Field(ge=1, le=5, description="1 = low, 5 = high")
 
 
-def lies_ticket(text: str, max_tokens: int = 500) -> Ticket | None:
+def parse_ticket(text: str, max_tokens: int = 500) -> Ticket | None:
     response = client.messages.create(
         model="claude-haiku-5-5",
         max_tokens=max_tokens,
         thinking={"type": "disabled"},
-        messages=[{"role": "user", "content": f"Ordne dieses Ticket ein:\n{text}"}],
+        messages=[{"role": "user", "content": f"Classify this ticket:\n{text}"}],
         output_config={
             "format": {"type": "json_schema", "schema": anthropic.transform_schema(Ticket)}
         },
     )
 
-    # 1. Erst stop_reason prüfen: Abgeschnittenes JSON ist kaputtes JSON.
+    # 1. Check stop_reason first: truncated JSON is broken JSON.
     if response.stop_reason != "end_turn":
-        print(f"Nicht verwendbar, stop_reason={response.stop_reason}")
+        print(f"Not usable, stop_reason={response.stop_reason}")
         return None
 
-    # 2. Dann validieren.
-    roh = "".join(block.text for block in response.content if block.type == "text")
+    # 2. Then validate.
+    raw = "".join(block.text for block in response.content if block.type == "text")
     try:
-        return Ticket.model_validate_json(roh)
-    except ValidationError as fehler:
-        print("Passt nicht zum Modell:", fehler)
+        return Ticket.model_validate_json(raw)
+    except ValidationError as error:
+        print("Does not match the model:", error)
         return None
 
 
-TICKET = "Meine Bestellung A-1001 ist seit zwei Wochen nicht da! Ich brauche sie morgen!"
+TICKET = "My order A-1001 is two weeks late! I need it tomorrow!"
 
 print("--- Normal ---")
-print(lies_ticket(TICKET))
+print(parse_ticket(TICKET))
 
-print("\n--- Abgeschnitten ---")
-print(lies_ticket(TICKET, max_tokens=5))
+print("\n--- Truncated ---")
+print(parse_ticket(TICKET, max_tokens=5))

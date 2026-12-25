@@ -1,38 +1,40 @@
-"""Stop Reasons: Jede Antwort sagt, warum sie endet. Der Code muss darauf reagieren.
+"""Stop reasons: Every response says why it ended. The code has to react to that.
 
-Doku: https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+Docs: https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
 """
 import anthropic
 
 client = anthropic.Anthropic()
 
 
-def was_tun(stop_reason: str) -> str:
+def what_to_do(stop_reason: str) -> str:
     match stop_reason:
         case "end_turn":
-            return "Fertig, Antwort verwenden."
+            return "Done, use the answer."
         case "max_tokens" | "model_context_window_exceeded":
-            return "Abgeschnitten, nicht als vollständig anzeigen."
+            return "Truncated, do not present it as complete."
         case "stop_sequence":
-            return "Eigene stop_sequence erreicht."
+            return "Hit our own stop_sequence."
         case "tool_use":
-            return "Tool ausführen und tool_result zurückschicken."
+            return "Run the tool and send back a tool_result."
         case "pause_turn":
-            return "Server-Tool pausiert: Antwort zurückschicken und fortsetzen."
+            return "Server tool paused: send the response back and continue."
         case "refusal":
-            return "Abgelehnt: stop_details lesen, nicht blind wiederholen."
+            return "Refused: read stop_details, do not retry blindly."
         case "schema_enforcement_failed":
-            return "Ausgabe passt nicht zum Schema: verwerfen."
+            return "Output does not match the schema: discard it."
         case _:
-            return "Unbekannt: loggen und nicht als Erfolg behandeln."
+            return "Unknown: log it and do not treat it as success."
 
 
-def teste(name: str, **extra):
+def run_test(name: str, **extra):
     params = {
         "model": "claude-haiku-5-5",
         "max_tokens": 300,
         "thinking": {"type": "disabled"},
-        "messages": [{"role": "user", "content": "Zähle von 1 bis 10, nur Zahlen mit Komma."}],
+        "messages": [
+            {"role": "user", "content": "Count from 1 to 10, digits only, separated by commas."}
+        ],
     }
     params.update(extra)
     response = client.messages.create(**params)
@@ -40,9 +42,9 @@ def teste(name: str, **extra):
     print(f"\n--- {name} ---")
     print("Text:       ", text)
     print("stop_reason:", response.stop_reason)
-    print("Reaktion:   ", was_tun(response.stop_reason))
+    print("Reaction:   ", what_to_do(response.stop_reason))
 
 
-teste("Normal")
-teste("max_tokens zu klein", max_tokens=5)
-teste("stop_sequence bei 5", stop_sequences=["5"])
+run_test("Normal")
+run_test("max_tokens too small", max_tokens=5)
+run_test("stop_sequence at 5", stop_sequences=["5"])

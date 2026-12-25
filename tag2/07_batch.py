@@ -1,9 +1,9 @@
-"""Batch: halber Preis, dafür asynchron. Gut für alles, worauf niemand wartet.
+"""Batch: half the price, but asynchronous. Good for anything nobody is waiting for.
 
-Starten:            python tag2/07_batch.py
-Ergebnis abholen:   python tag2/07_batch.py msgbatch_...
+Start:           python tag2/07_batch.py
+Fetch results:   python tag2/07_batch.py msgbatch_...
 
-Doku: https://platform.claude.com/docs/en/build-with-claude/batch-processing
+Docs: https://platform.claude.com/docs/en/build-with-claude/batch-processing
 """
 import sys
 
@@ -11,18 +11,18 @@ import anthropic
 
 client = anthropic.Anthropic()
 
-TEXTE = {
-    "bewertung-1": "Super schnell geliefert, danke!",
-    "bewertung-2": "Kaputt angekommen, niemand antwortet.",
-    "bewertung-3": "Ist okay, nichts Besonderes.",
+TEXTS = {
+    "review-1": "Super fast delivery, thanks!",
+    "review-2": "Arrived broken, nobody replies.",
+    "review-3": "It's okay, nothing special.",
 }
 
 
-def starten():
+def start():
     batch = client.messages.batches.create(
         requests=[
             {
-                "custom_id": custom_id,  # damit wir das Ergebnis zuordnen können
+                "custom_id": custom_id,  # lets us match the result to its request
                 "params": {
                     "model": "claude-haiku-5-5",
                     "max_tokens": 50,
@@ -30,32 +30,32 @@ def starten():
                     "messages": [
                         {
                             "role": "user",
-                            "content": f"Antworte nur mit positiv, neutral oder negativ: {text}",
+                            "content": f"Reply only with positive, neutral or negative: {text}",
                         }
                     ],
                 },
             }
-            for custom_id, text in TEXTE.items()
+            for custom_id, text in TEXTS.items()
         ]
     )
-    print("Gestartet. Ergebnis abholen mit:")
+    print("Started. Fetch the results with:")
     print(f"python tag2/07_batch.py {batch.id}")
 
 
-def abholen(batch_id: str):
+def fetch(batch_id: str):
     batch = client.messages.batches.retrieve(batch_id)
     if batch.processing_status != "ended":
-        print("Noch nicht fertig:", batch.processing_status)
+        print("Not finished yet:", batch.processing_status)
         return
-    # Die Reihenfolge ist nicht garantiert, deshalb zählt nur die custom_id.
-    for eintrag in client.messages.batches.results(batch_id):
-        if eintrag.result.type == "succeeded":
-            print(f"{eintrag.custom_id}: {eintrag.result.message.content[0].text}")
-        else:  # errored, canceled oder expired
-            print(f"{eintrag.custom_id}: {eintrag.result.type}")
+    # The order is not guaranteed, so only the custom_id counts.
+    for entry in client.messages.batches.results(batch_id):
+        if entry.result.type == "succeeded":
+            print(f"{entry.custom_id}: {entry.result.message.content[0].text}")
+        else:  # errored, canceled or expired
+            print(f"{entry.custom_id}: {entry.result.type}")
 
 
 if len(sys.argv) > 1:
-    abholen(sys.argv[1])
+    fetch(sys.argv[1])
 else:
-    starten()
+    start()
