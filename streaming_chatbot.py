@@ -12,13 +12,14 @@ def stream_message(user_input: str):
         system=SYSTEM,
         messages=message_log
     ) as stream:
-        for text in stream.text_stream:
-            print(text, end="", flush=True)
-        final_message = stream.get_final_message()
-        message_log.append({"role": "assistant", "content": final_message.content})
-
-        if final_message.stop_reason == "max_tokens":
-            print("\n[Hinweis: Maximale Tokenanzahl erreicht. Die Antwort wurde abgeschnitten.]")
+        for event in stream:
+            if event.type == "text":
+                print(event.text, end="", flush=True)
+            elif event.type == "message_delta":
+                if event.delta.stop_reason == "max_tokens":
+                    print("\n[Hinweis: Maximale Tokenanzahl erreicht. Die Antwort wurde abgeschnitten.]")
+            elif event.type == "message_stop":
+                message_log.append({"role": "assistant", "content": event.message.content})
 
 
 print("Schreib mit mir :)")
